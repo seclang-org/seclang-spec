@@ -27,7 +27,9 @@ in `msg` or `logdata` names the last match, not the one that satisfied the chain
   has an action to change it.
 - Coraza (v3.8.1): evaluates as above. Coraza issue #1608 asks for depth-first evaluation,
   and Coraza PR #1744 adds it as the flow action `evalDepth` on the chain starter, not yet
-  merged.
+  merged; the per-rule action was confirmed on the issue on 2026-12-18. Since v3.8.2
+  Coraza iterates the targets of a collection in request order, so the outcome above no
+  longer varies between identical requests.
 
 OWASP CRS is written against the current behaviour, so the default can't change.
 
@@ -50,19 +52,22 @@ A new Extended action, `evalDepth`, with no argument:
    one target makes its own contexts the same way, so every level is depth-first.
 5. **What the match reports.** When the chain matches, `msg`, `logdata` and the log
    record MUST be expanded in the context of the path that matched: the starter's match
-   and the members' matches below it. When more than one path would match, which one is
-   reported is unspecified, since target order is engine-defined. ADR-0041 leaves the
-   logging of chains open; this decision covers only chains with `evalDepth`.
+   and the members' matches below it. When more than one path would match, the one
+   reported is the first in the order of decision 3. ADR-0041 leaves the logging of
+   chains open; this decision covers only chains with `evalDepth`.
 6. **Side effects.** The starter's non-disruptive actions run once per match, as today. A
-   member's run every time it matches, including in a context whose remaining members
-   later fail. So a member's `setvar` can run once per context.
+   member's non-disruptive actions MUST run only for the path that matched, once, after
+   the remaining members have matched; a context whose remaining members fail runs none
+   of them. So a member's `setvar` runs once, as it would without `evalDepth`.
    `MATCHED_VARS` and `MATCHED_VARS_NAMES` keep an entry for every match attempted. When
    no path matches, the transaction keeps the state of the last attempt.
 7. **Bound.** A chain of n members over a collection of m targets can evaluate the
    members up to m^(n−1) times. An engine MUST bound the operator evaluations of one
    chain under `evalDepth`; Coraza's limit is 10,000. When the bound is reached, the
    engine MUST evaluate the remaining members once, as without `evalDepth`, with the
-   current context, and MUST log a warning.
+   current context, MUST log a warning, and MUST set a variable that a rule can test, as
+   `SecArgumentsLimit` reports through `ARGUMENTS_LIMIT_REACHED`. The variable's name is
+   decided with the spec text.
 
 ## Options considered
 
@@ -82,25 +87,38 @@ A new Extended action, `evalDepth`, with no argument:
   decision 3 describes.
 - **No bound.** An attacker who controls the number of targets controls the work, which
   grows as a power of it. Rejected.
+- **A member's non-disruptive actions on every attempt** (Coraza PR #1744 as proposed).
+  A member's `setvar` then runs once per context tried, including failed ones: in review,
+  `setvar:tx.score=+5` on a member added 20 instead of 5 with four starter matches. An
+  anomaly score kept on a member grows with the number of targets. Rejected.
+- **Bound with the fallback and a warning only.** Where target order follows the request,
+  a client can put enough matching targets before the one that satisfies the chain to
+  reach the bound first, and the fallback then tests only the current context. A rule
+  cannot act on a log line. Rejected in favour of decision 7's variable.
+- **Treat the chain as matched when the bound is reached.** A large legitimate form would
+  be blocked. Rejected; a rule can do this on the variable of decision 7 if it wants.
 
 ## Consequences
 
 - For ModSecurity v2 and libmodsecurity v3: a new action, a per-match snapshot of the
   match variables and captures, and the bounded depth-first loop. Rules without the
   action keep the same code path.
-- For Coraza: Coraza PR #1744 implements decisions 1 to 7. This ADR needs its merge, and
-  the action reported in the matrix.
+- For Coraza: Coraza PR #1744 implements decisions 1 to 4 and the bound. It still needs
+  decision 6 (a member's actions only on the matched path) and the variable of decision
+  7, and its documentation should give the order of decision 3, not "unspecified". This
+  ADR needs its merge, and the action reported in the matrix.
 - For rule authors: chains that test the starter's own target, such as
   `ARGS "@rx (…)" … chain` followed by `TX:1 …`, give the same answer whatever the order
   of the arguments. A ruleset uses `evalDepth` only behind `requires:` until all three
-  engines have it. It must not be the only blocking control where an attacker can add
-  enough targets to reach the bound.
+  engines have it. Where an attacker can add enough targets to reach the bound, a rule
+  should deny on the variable of decision 7.
 - For the test data: an engine profile that `requires:` the action.
 
 ## Tests
 
 None yet. Proposed with the spec text: an engine profile with the example above in both
-argument orders, a nested chain, a member's `setvar` in a failed context, and the
+argument orders, a nested chain, a member's `setvar` that adds once with several starter
+matches and not at all in a failed context, the variable of decision 7, and the
 configuration errors of decision 1.
 
 ## References
