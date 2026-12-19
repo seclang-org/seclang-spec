@@ -79,9 +79,9 @@ whenever a Divergence ADR or a divergence note picks against an engine.
 Recorded here so they are not lost; they are not rows above because the adapters would
 otherwise report them as obsolete.
 
-- Coraza marks a transaction audit-relevant only when a rule carried `auditlog`
-  explicitly, and when `SecAuditLogRelevantStatus` is set it also requires the status to
-  match (`10-logging.md#audit-log-relevance`).
+- ModSecurity v2 and libmodsecurity v3 let the later of `auditlog` and `nolog` in one
+  action list win, so a rule with `auditlog,nolog` does not make the transaction
+  audit-relevant (`08-actions.md#nolog`).
 - Coraza defaults `SecAuditLogParts` to `BCFH` instead of `ABCFHZ`, so without the
   directive its Native records lack parts `A` and `Z` (`internal/corazawaf/waf.go`
   `NewWAF`; `04-directives.md#secauditlogparts`). The adapters force
