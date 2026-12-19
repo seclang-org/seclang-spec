@@ -254,7 +254,8 @@ number of members never exceeds `SecArgumentsLimit`.
 **Semantics.** Collection of the arguments parsed from the query string, available from
 phase 1. Separator per `SecArgumentSeparator`.
 
-**Divergence notes.** None known.
+**Divergence notes.** For a request target with a raw `#` the members are engine-defined
+(ADR-0048, `05-variables.md#request_uri_raw`).
 
 **Tests.** `tests/engine/variables/args.yaml`
 
@@ -311,7 +312,8 @@ when `SecRequestBodyAccess` is `Off`.
 **Semantics.** Scalar: the part of the request URI after the first `?`, as sent, without
 decoding; empty when there is no `?`.
 
-**Divergence notes.** None known.
+**Divergence notes.** For a request target with a raw `#` the value is engine-defined
+(ADR-0048, `05-variables.md#request_uri_raw`).
 
 **Tests.** `tests/engine/variables/request-line.yaml`
 
@@ -408,11 +410,13 @@ keeps the case as sent); tests compare names case-insensitively.
 **Status:** Core
 
 **Semantics.** Scalar: the request line as received, `METHOD SP REQUEST-URI SP
-PROTOCOL`, without the line terminator.
+PROTOCOL`, without the line terminator. A raw `#` in the request target is kept
+(ADR-0048).
 
 **Divergence notes.** None known.
 
-**Tests.** `tests/engine/variables/request-line.yaml`
+**Tests.** `tests/engine/variables/request-line.yaml`,
+`tests/engine/variables/request-target-raw-hash.yaml`
 
 ### REQUEST_METHOD
 
@@ -453,7 +457,8 @@ its encoding read `REQUEST_URI_RAW`, `REQUEST_FILENAME_RAW` or `QUERY_STRING`.
 `Transaction.ProcessURI`, `url.URL.String()`) do not decode;
 `tests/engine/variables/request-uri-decoded.yaml` fails on both (`compat/known-gaps.md`).
 libmodsecurity v3 decodes (`src/transaction.cc`, `Transaction::processURI`,
-`utils::uri_decode`).
+`utils::uri_decode`). For a request target with a raw `#` the value is engine-defined
+(ADR-0048, `05-variables.md#request_uri_raw`).
 
 **Tests.** `tests/engine/variables/request-line.yaml`,
 `tests/engine/variables/request-uri-decoded.yaml`
@@ -463,11 +468,27 @@ libmodsecurity v3 decodes (`src/transaction.cc`, `Transaction::processURI`,
 **Status:** Core
 
 **Semantics.** Scalar: the request target exactly as it appeared in the request line,
-including scheme and host for absolute-form requests.
+including scheme and host for absolute-form requests. A raw `#` (not `%23`) and everything
+after it are kept (ADR-0048). A request target has no fragment (RFC 9112 §3.2), so such a
+target is invalid; the engine MUST still evaluate the rules for it. `REQUEST_URI_RAW` and
+`REQUEST_LINE` are the only request-line variables whose value is defined for it: what
+`REQUEST_URI`, `REQUEST_FILENAME`, `REQUEST_BASENAME`, `PATH_INFO`, `QUERY_STRING`,
+`ARGS_GET` and `ARGS_GET_NAMES` hold is engine-defined. A recommended configuration SHOULD
+deny such a request in phase 1 with status 400; the engine-neutral rule is
+`SecRule REQUEST_URI_RAW "@contains #"`.
 
-**Divergence notes.** None known.
+**Divergence notes.** For a request target with a raw `#`: libmodsecurity v3
+(`src/transaction.cc`, `Transaction::processURI`) and Coraza up to v3.8.1
+(`internal/corazawaf/transaction.go`, `Transaction.ProcessURI`) cut the target at the
+first `#` before they build the parsed variables. Coraza v3.8.2 sets `URI_PARSE_ERROR`,
+removes the `#` and what follows from the path only and keeps the whole query. ModSecurity
+v2 does not see such a request under Apache httpd's default (`HttpProtocolOptions Strict`
+answers 400), so `tests/engine/variables/request-target-raw-hash.yaml` fails on v2
+(`compat/known-gaps.md`). Rule 200009 of `coraza.conf-recommended` denies it through
+`URI_PARSE_ERROR`.
 
-**Tests.** `tests/engine/variables/request-line.yaml`
+**Tests.** `tests/engine/variables/request-line.yaml`,
+`tests/engine/variables/request-target-raw-hash.yaml`
 
 ### UNIQUE_ID
 
@@ -1601,7 +1622,8 @@ Reserved names; not specified (ADR-0010).
 
 **Status:** Engine-specific
 
-**Semantics.** Coraza: 1 when the URI failed to parse.
+**Semantics.** Coraza: 1 when the request target failed to parse and, from v3.8.2, when
+it holds a raw `#` (ADR-0048).
 
 **Implemented by.** Coraza.
 
