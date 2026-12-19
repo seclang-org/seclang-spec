@@ -66,3 +66,4 @@ promoted into the spec (Extension).
 | [0042](0042-unicode-normalize-nfkc.md) | `unicodeNormalizeNFKC` applies Unicode NFKC normalisation | Extension | proposed |
 | [0043](0043-evaldepth-chain-action.md) | `evalDepth` evaluates a chain once per match of its starter | Extension | proposed |
 | [0044](0044-json-collection.md) | `JSON` and `JSON_NAMES` hold a JSON body, selected with JSONPath | Extension | proposed |
+| [0048](0048-raw-hash-request-target.md) | A raw `#` in the request target stays in `REQUEST_URI_RAW`; the parsed variables are engine-defined | Divergence | proposed |
