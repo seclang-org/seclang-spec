@@ -83,7 +83,7 @@ Proved over the model: `formal/SecLang/Regex.lean` (ADR-0027) and
 | `formal/SecLang/Operators.lean` | 30 |
 | `formal/SecLang/Regex.lean` | 41 |
 | `formal/SecLang/Request.lean` | 51 |
-| `formal/SecLang/Semantics.lean` | 49 |
+| `formal/SecLang/Semantics.lean` | 51 |
 | `formal/SecLang/Syntax.lean` | 81 |
 | `formal/SecLang/Transformations.lean` | 84 |
-| **Total** | **361** |
+| **Total** | **363** |

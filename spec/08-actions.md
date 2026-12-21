@@ -281,7 +281,14 @@ matches. A negated operator (`!@`) is negated at each evaluation, so it matches 
 operator is false for at least one of them (ADR-0030). Each matching evaluation is one
 match for `setvar` (`#setvar`).
 
-**Divergence notes.** None known.
+**Divergence notes.** The engines evaluate the stages the "changed" flag reports, and
+before the fixes of ADR-0049 some flags were wrong. Under-reporting, which hides the final
+value: `compressWhitespace` in ModSecurity v2 before 2.9.17 and libmodsecurity v3 before
+3.0.19, `cmdLine` in v3 before 3.0.19, and in Coraza `htmlEntityDecode` and `hexDecode`
+before v3.9.0 and `removeWhitespace` before v3.8.2. Over-reporting, which repeats a
+stage: as surveyed (v2 2.9.15, v3 3.0.17), ModSecurity v2 `cmdLine` and several decoders
+on empty input, and libmodsecurity v3 `hexDecode` and `parityZero7bit`; Coraza v3.9.0
+still over-reports `urlDecode` on an invalid `%` (`compat/known-gaps.md`, ADR-0049).
 
 **Tests.** `tests/engine/actions/capture-multimatch.yaml` (including a negated operator),
 `tests/engine/actions/multimatch-final-stage.yaml`,

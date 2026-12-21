@@ -151,7 +151,8 @@ point and U+FFFD above U+FFFF (`compat/known-gaps.md`). The imported cases keep 
 ModSecurity expectation. One corpus
 case expected a space after `\` followed by a NUL byte to be dropped; no engine drops it
 (only a hex escape consumes a following whitespace), so the file is hand-maintained and
-the case corrected.
+the case corrected. Before mod_security2 2.9.17, libmodsecurity3 3.0.19 and Coraza
+v3.9.0, every engine treated only LF as a newline (ADR-0050, `compat/known-gaps.md`).
 
 **Tests.** `tests/unit/transformations/cssDecode.json`,
 `tests/unit/transformations/cssDecode-newlines.json`
