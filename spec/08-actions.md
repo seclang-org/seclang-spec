@@ -271,14 +271,22 @@ non-printable bytes, Coraza escapes with Go's `%q`.
 **Syntax.** `multiMatch`
 
 **Semantics.** Evaluates the operator against the value before any transformation and
-again after each transformation in the `t:` list, instead of only against the final
-value. The rule matches if any evaluation matches. A negated operator (`!@`) is negated at
-each evaluation, so it matches when the operator is false for at least one of them
-(ADR-0030).
+again after each transformation in the `t:` list that changed the value
+(`07-transformations.md#core-transformations`), in list order, instead of only against the
+final value; no other value is evaluated. With an empty list that is one evaluation. A
+value equal to an earlier, non-adjacent one (`A`, `B`, `A`) is evaluated again. The final
+value is therefore always among the evaluations, so a `multiMatch` rule never evaluates
+fewer values than the same rule without it (ADR-0049). The rule matches if any evaluation
+matches. A negated operator (`!@`) is negated at each evaluation, so it matches when the
+operator is false for at least one of them (ADR-0030). Each matching evaluation is one
+match for `setvar` (`#setvar`).
 
 **Divergence notes.** None known.
 
-**Tests.** `tests/engine/actions/capture-multimatch.yaml` (including a negated operator)
+**Tests.** `tests/engine/actions/capture-multimatch.yaml` (including a negated operator),
+`tests/engine/actions/multimatch-final-stage.yaml`,
+`tests/engine/actions/multimatch-counting.yaml`,
+`tests/engine/actions/multimatch-hexdecode.yaml`
 
 ### noauditlog
 
@@ -363,10 +371,15 @@ honours 304, 305 and 306; portable rules use the four codes above.
 persistent collections where Extended). `=+N` and `=-N` convert the current value to an
 integer, treating an unset or non-numeric value as 0, add or subtract `N`, and store the
 decimal result. `!` deletes the member. Names are matched case-insensitively (ADR-0008).
+A rule's `setvar` actions run once per match: once for each selected value that matched,
+and under `multiMatch` once for each matching evaluation, with `MATCHED_VAR` and
+`MATCHED_VAR_NAME` taken from that match. So a rule that matches two arguments applies its
+`setvar` actions twice, and a value that matches at n evaluations applies them n times
+(ADR-0049).
 
 **Divergence notes.** None known.
 
-**Tests.** `tests/engine/actions/setvar.yaml`
+**Tests.** `tests/engine/actions/setvar.yaml`, `tests/engine/actions/multimatch-counting.yaml`
 
 ### severity
 

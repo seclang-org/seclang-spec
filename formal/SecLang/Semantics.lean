@@ -323,8 +323,11 @@ def runRule (o : Oracle) (c : Chain) (r : Rule) (tx : Tx) : Tx × Bool :=
     let tfns := tfnList r.actions
     let multi := hasAction r.actions "multiMatch"
     let results := values.map fun (name, v) =>
-      let stages : List ByteArray := if multi then tfns.foldl (fun acc t => acc ++ [applyTfn t (acc.getLastD v)]) [v]
-                    else [tfns.foldl (fun w t => applyTfn t w) v]
+      -- under multiMatch: stage 0, then each stage whose transformation changed the bytes (ADR-0049)
+      let stages : List ByteArray :=
+        if multi then (tfns.foldl (fun (acc, w) t => let w' := applyTfn t w
+                         if w'.data == w.data then (acc, w) else (acc ++ [w'], w')) ([v], v)).1
+        else [tfns.foldl (fun w t => applyTfn t w) v]
       let evals := stages.map fun w => let (ok, caps) := evalOperator o op.name param w; (w, ok, caps)
       (name, evals)
     -- negation applies per evaluation (ADR-0030): a negated rule matches when some evaluation fails
@@ -336,7 +339,15 @@ def runRule (o : Oracle) (c : Chain) (r : Rule) (tx : Tx) : Tx × Bool :=
     let tx := { tx with matchedVar := value, matchedVarName := name,
                         matchedVars := hits.map fun (n, w, _) => ⟨n, w⟩ }
     let tx := if hasAction r.actions "capture" then (match caps with | some cs => setCaptures tx cs | none => tx) else tx
-    (applyActions tx r.actions, true)
+    -- `setvar` runs once per match: per matching value, and under multiMatch per matching
+    -- evaluation, with MATCHED_VAR from that match (ADR-0049); the other actions run once.
+    let perMatch := results.foldl (fun acc (n, es) =>
+      acc ++ (es.filter (·.2.1 != op.negate)).map fun (w, _, _) => (n, w)) []
+    let setvars := r.actions.filter (·.name == "setvar")
+    let tx' := perMatch.foldl (fun tx (n, w) =>
+      applyActions { tx with matchedVar := w, matchedVarName := n } setvars) tx
+    let tx' := { tx' with matchedVar := tx.matchedVar, matchedVarName := tx.matchedVarName }
+    (applyActions tx' (r.actions.filter (·.name != "setvar")), true)
 
 /-- A chain: members in order, stopping at the first that does not match (`03#chains`). -/
 def runChain (o : Oracle) (c : Chain) (tx : Tx) : Tx × Bool :=
