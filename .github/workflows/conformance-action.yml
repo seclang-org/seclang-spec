@@ -15,7 +15,7 @@ jobs:
         include:
           - engine: coraza
             repository: corazawaf/coraza
-            ref: v3.8.1
+            ref: v3.9.0
           - engine: libmodsecurity
             repository: owasp-modsecurity/ModSecurity
             ref: v3.0.17
