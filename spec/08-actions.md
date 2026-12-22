@@ -319,9 +319,12 @@ of part H (`compat/known-gaps.md`).
 **Syntax.** `nolog`
 
 **Semantics.** The match is not written to the error log and implies `noauditlog`
-unless `auditlog` is also given. The rule still counts as triggered (`tests/README.md`).
+unless `auditlog` is also given in the same action list, before or after `nolog`
+(`10-logging.md#audit-log-relevance`). The rule still counts as triggered
+(`tests/README.md`).
 
-**Divergence notes.** None known.
+**Divergence notes.** ModSecurity v2 and libmodsecurity v3 let the later of `auditlog` and
+`nolog` win, so `auditlog,nolog` behaves as `nolog` there (`10-logging.md#audit-log-relevance`).
 
 **Tests.** `tests/engine/actions/metadata-and-log-actions.yaml`
 
