@@ -27,13 +27,13 @@ module:
       target: assets/src/adr
     - source: ../formal
       target: assets/src/formal
-      includeFiles: "/*.md"
+      files: ["/*.md"]
     - source: ../tests
       target: assets/src/tests
-      includeFiles: "/README.md"
+      files: ["/README.md"]
     - source: ../adapters
       target: assets/src/adapters
-      includeFiles: "/**/README.md"
+      files: ["/**/README.md"]
 markup:
   goldmark:
     renderer:
