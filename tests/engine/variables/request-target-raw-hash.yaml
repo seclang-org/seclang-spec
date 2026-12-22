@@ -1,0 +1,45 @@
+meta:
+  name: request-target-raw-hash
+  description: REQUEST_URI_RAW and REQUEST_LINE keep a raw '#' of the request target; a rule on REQUEST_URI_RAW rejects it (ADR-0048)
+spec: 05-variables.md#request_uri_raw
+rules: |
+  SecRuleEngine On
+  SecRule REQUEST_LINE "@contains #" "id:6180,phase:1,pass"
+  SecRule REQUEST_URI_RAW "@contains #" "id:6181,phase:1,deny,status:400"
+tests:
+  - test_title: a raw '#' in the path is kept and the request is denied
+    stages:
+      - stage:
+          input: {uri: '/search#x?q=attack'}
+          output:
+            triggered_rules: [6180, 6181]
+            interruption: {rule_id: 6181, action: deny, status: 400}
+  - test_title: a raw '#' after the '?' is kept and the request is denied
+    stages:
+      - stage:
+          input: {uri: '/search?a=1#&q=attack'}
+          output:
+            triggered_rules: [6180, 6181]
+            interruption: {rule_id: 6181, action: deny, status: 400}
+  - test_title: REQUEST_LINE keeps a raw '#'
+    spec: 05-variables.md#request_line
+    stages:
+      - stage:
+          input: {uri: '/search?q=1#%20union%20select%20password'}
+          output:
+            triggered_rules: [6180, 6181]
+            interruption: {rule_id: 6181, action: deny, status: 400}
+  - test_title: an encoded '#' is not a raw '#'
+    stages:
+      - stage:
+          input: {uri: '/search?q=%23encoded'}
+          output:
+            non_triggered_rules: [6180, 6181]
+            no_interruption: true
+  - test_title: a request target without '#'
+    stages:
+      - stage:
+          input: {uri: '/search?q=ok'}
+          output:
+            non_triggered_rules: [6180, 6181]
+            no_interruption: true
