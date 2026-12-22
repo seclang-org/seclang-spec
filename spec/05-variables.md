@@ -480,11 +480,12 @@ deny such a request in phase 1 with status 400; the engine-neutral rule is
 **Divergence notes.** For a request target with a raw `#`: libmodsecurity v3
 (`src/transaction.cc`, `Transaction::processURI`) and Coraza up to v3.8.1
 (`internal/corazawaf/transaction.go`, `Transaction.ProcessURI`) cut the target at the
-first `#` before they build the parsed variables. Coraza v3.8.2 sets `URI_PARSE_ERROR`,
-removes the `#` and what follows from the path only and keeps the whole query. ModSecurity
+first `#` before they build the parsed variables. Coraza v3.8.2 and later set
+`URI_PARSE_ERROR`, remove the `#` and what follows from the path only and keep the whole query. ModSecurity
 v2 does not see such a request under Apache httpd's default (`HttpProtocolOptions Strict`
 answers 400), so `tests/engine/variables/request-target-raw-hash.yaml` fails on v2
-(`compat/known-gaps.md`). Rule 200009 of `coraza.conf-recommended` denies it through
+(`compat/known-gaps.md`). Rule 200009 denies it in `modsecurity.conf-recommended` from
+libmodsecurity v3.0.19, on `REQUEST_URI_RAW`, and in `coraza.conf-recommended` through
 `URI_PARSE_ERROR`.
 
 **Tests.** `tests/engine/variables/request-line.yaml`,

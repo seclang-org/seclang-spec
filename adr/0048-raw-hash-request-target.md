@@ -18,7 +18,8 @@ default. Go's `net/http` accepts it and reads `/search#x?q=attack` as the path
 leaves the reading to the backend.
 
 The engines disagree too. Run on 19 December 2026 with the three reference adapters,
-and with the Coraza adapter built against Coraza `main` for the last column:
+and with the Coraza adapter built against Coraza `main` for the last column (rechecked
+with Coraza v3.9.0 on 22 December 2026):
 
 | Request target | Variable | libmodsecurity v3.0.17, Coraza v3.8.1 | Coraza v3.8.2 and later |
 |---|---|---|---|
@@ -46,9 +47,10 @@ and with the Coraza adapter built against Coraza `main` for the last column:
 
 Both projects stop the request in the recommended configuration and not in the engine.
 `coraza.conf-recommended` denies with status 400 when `URI_PARSE_ERROR` is 1 (rule
-200009). ModSecurity pull request 3852 adds rule 200009 to `modsecurity.conf-recommended`,
-`SecRule REQUEST_URI_RAW "@contains #"` with `deny,status:400`, and states that it keeps
-the meaning of the variables.
+200009). libmodsecurity v3.0.19 adds rule 200009 to `modsecurity.conf-recommended`
+(ModSecurity pull request 3852), `SecRule REQUEST_URI_RAW "@contains #"` with
+`deny,status:400`, and states that it keeps the meaning of the variables. ModSecurity v2
+2.9.17 has no such rule: Apache httpd already rejects the request.
 
 ## Decision
 
@@ -84,9 +86,9 @@ the meaning of the variables.
 - For ModSecurity v2: none in the module. Under Apache httpd's default the request does
   not reach it, so `tests/engine/variables/request-target-raw-hash.yaml` is a
   `compat/known-gaps.md` row for v2.
-- For libmodsecurity v3: no change to the variables. `modsecurity.conf-recommended`
-  gains rule 200009 with ModSecurity pull request 3852.
-- For Coraza: no change in the engine. v3.8.1 and v3.8.2 both meet decisions 1 to 3, and
+- For libmodsecurity v3: no change to the variables. `modsecurity.conf-recommended` has
+  rule 200009 from v3.0.19 (ModSecurity pull request 3852).
+- For Coraza: no change in the engine. v3.8.1 and v3.8.2 or later both meet decisions 1 to 3, and
   rule 200009 of `coraza.conf-recommended` denies the request through `URI_PARSE_ERROR`
   from v3.8.2.
 - For rule authors: for a request target with a raw `#`, a rule on `ARGS_GET`,
