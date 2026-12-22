@@ -60,7 +60,12 @@ not normative.
 ## Core transformations
 
 A transformation returns the new value and whether it changed the input; the unit
-cases record the latter as `ret`. All transformations operate on bytes; "whitespace" means
+cases record the latter as `ret`. A transformation *changed* the value exactly when the
+output differs from the input as a byte string: a different length, or the same length
+with any byte different. Every transformation, Core and Extended, MUST report a change
+this way and no other: a rewrite that leaves the bytes as they were, and an empty input
+with an empty output, are no change (ADR-0049). The flag matters only to `multiMatch`
+(`08-actions.md#multimatch`). All transformations operate on bytes; "whitespace" means
 the ASCII characters space, tab, LF, VT, FF and CR unless a section says otherwise.
 
 ### base64Decode
@@ -134,10 +139,11 @@ UTF-8 sequences `C2 A0` and `C2 85` and keeps an 0xA0 inside another valid seque
 **Semantics.** Decodes CSS 2.x escape sequences. A backslash followed by one to six
 hexadecimal digits yields one byte: the value of the last two digits (of the single digit
 for a one-digit escape), except that a full-width ASCII escape, `\ffXX`, `\0ffXX` or
-`\00ffXX` with `XX` in `01`–`5e`, yields `XX + 0x20`, its ASCII counterpart. One
-whitespace byte (space, HT, LF, VT, FF or CR) directly after the digits is consumed. A
-backslash followed by a newline is removed, a backslash followed by any other byte
-yields that byte, and a trailing backslash is removed.
+`\00ffXX` with `XX` in `01`–`5e`, yields `XX + 0x20`, its ASCII counterpart. A newline
+is LF, CR, CRLF (one newline) or FF (ADR-0050). One whitespace directly after the digits
+is consumed: a space, HT, VT or newline, so a CRLF there is consumed whole. A backslash
+followed by a newline is removed together with the newline, a backslash followed by any
+other byte yields that byte, and a trailing backslash is removed.
 
 **Divergence notes.** Two corpus inputs differ: ModSecurity emits the low byte of an
 escape's code point (`\123` is `#`), Coraza 3.8.1 emits the UTF-8 encoding of the code
@@ -145,9 +151,11 @@ point and U+FFFD above U+FFFF (`compat/known-gaps.md`). The imported cases keep 
 ModSecurity expectation. One corpus
 case expected a space after `\` followed by a NUL byte to be dropped; no engine drops it
 (only a hex escape consumes a following whitespace), so the file is hand-maintained and
-the case corrected.
+the case corrected. Before mod_security2 2.9.17, libmodsecurity3 3.0.19 and Coraza
+v3.9.0, every engine treated only LF as a newline (ADR-0050, `compat/known-gaps.md`).
 
-**Tests.** `tests/unit/transformations/cssDecode.json`
+**Tests.** `tests/unit/transformations/cssDecode.json`,
+`tests/unit/transformations/cssDecode-newlines.json`
 
 ### escapeSeqDecode
 

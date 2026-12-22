@@ -1,0 +1,47 @@
+[
+ {
+  "type": "tfn",
+  "name": "cssDecode",
+  "input": "u\\72\r\nl(",
+  "output": "url(",
+  "ret": 1,
+  "spec": "07-transformations.md#cssdecode",
+  "note": "CRLF after a hex escape is one whitespace (ADR-0050)"
+ },
+ {
+  "type": "tfn",
+  "name": "cssDecode",
+  "input": "u\\72\rl(",
+  "output": "url(",
+  "ret": 1,
+  "spec": "07-transformations.md#cssdecode",
+  "note": "CR after a hex escape is one whitespace (ADR-0050)"
+ },
+ {
+  "type": "tfn",
+  "name": "cssDecode",
+  "input": "ur\\\r\nl(",
+  "output": "url(",
+  "ret": 1,
+  "spec": "07-transformations.md#cssdecode",
+  "note": "backslash CRLF is a line continuation (ADR-0050)"
+ },
+ {
+  "type": "tfn",
+  "name": "cssDecode",
+  "input": "ur\\\rl(",
+  "output": "url(",
+  "ret": 1,
+  "spec": "07-transformations.md#cssdecode",
+  "note": "backslash CR is a line continuation (ADR-0050)"
+ },
+ {
+  "type": "tfn",
+  "name": "cssDecode",
+  "input": "ur\\\fl(",
+  "output": "url(",
+  "ret": 1,
+  "spec": "07-transformations.md#cssdecode",
+  "note": "backslash FF is a line continuation (ADR-0050)"
+ }
+]

@@ -323,8 +323,11 @@ def runRule (o : Oracle) (c : Chain) (r : Rule) (tx : Tx) : Tx × Bool :=
     let tfns := tfnList r.actions
     let multi := hasAction r.actions "multiMatch"
     let results := values.map fun (name, v) =>
-      let stages : List ByteArray := if multi then tfns.foldl (fun acc t => acc ++ [applyTfn t (acc.getLastD v)]) [v]
-                    else [tfns.foldl (fun w t => applyTfn t w) v]
+      -- under multiMatch: stage 0, then each stage whose transformation changed the bytes (ADR-0049)
+      let stages : List ByteArray :=
+        if multi then (tfns.foldl (fun (acc, w) t => let w' := applyTfn t w
+                         if w'.data == w.data then (acc, w) else (acc ++ [w'], w')) ([v], v)).1
+        else [tfns.foldl (fun w t => applyTfn t w) v]
       let evals := stages.map fun w => let (ok, caps) := evalOperator o op.name param w; (w, ok, caps)
       (name, evals)
     -- negation applies per evaluation (ADR-0030): a negated rule matches when some evaluation fails
@@ -336,7 +339,17 @@ def runRule (o : Oracle) (c : Chain) (r : Rule) (tx : Tx) : Tx × Bool :=
     let tx := { tx with matchedVar := value, matchedVarName := name,
                         matchedVars := hits.map fun (n, w, _) => ⟨n, w⟩ }
     let tx := if hasAction r.actions "capture" then (match caps with | some cs => setCaptures tx cs | none => tx) else tx
-    (applyActions tx r.actions, true)
+    -- In list order, a `setvar` runs once per match (per matching value, and under multiMatch
+    -- per matching evaluation) with MATCHED_VAR from that match (ADR-0049); any other action
+    -- runs once.
+    let perMatch := results.foldl (fun acc (n, es) =>
+      acc ++ (es.filter (·.2.1 != op.negate)).map fun (w, _, _) => (n, w)) []
+    let tx' := r.actions.foldl (fun t a =>
+      if a.name != "setvar" then applyActions t [a] else
+      let t := perMatch.foldl (fun t (n, w) =>
+        applyActions { t with matchedVar := w, matchedVarName := n } [a]) t
+      { t with matchedVar := tx.matchedVar, matchedVarName := tx.matchedVarName }) tx
+    (tx', true)
 
 /-- A chain: members in order, stopping at the first that does not match (`03#chains`). -/
 def runChain (o : Oracle) (c : Chain) (tx : Tx) : Tx × Bool :=
@@ -673,6 +686,10 @@ def runReq (cfg : String) (req : Request) : Tx :=
 #guard tri (run "SecAction \"id:1,phase:1,pass,nolog,initcol:ip=%{REMOTE_ADDR},setvar:ip.hits=+1\"\nSecRule IP:hits \"@ge 1\" \"id:2,phase:1,pass\"" (demoStore [])) == [1, 2]
 #guard tri (run "SecAction \"id:1,phase:1,pass,nolog,setvar:ip.hits=+1\"\nSecRule IP:hits \"@ge 1\" \"id:2,phase:1,pass\"\nSecRule &IP:hits \"@eq 0\" \"id:3,phase:1,pass\"" (demoStore [])) == [1, 3]
 #guard tri (run "SecAction \"id:1,phase:1,pass,nolog,initcol:ip=%{REMOTE_ADDR},setvar:ip.hits=+1,setvar:ip.hits=+1,expirevar:ip.hits=60\"\nSecRule IP:hits \"@eq 2\" \"id:2,phase:1,pass\"\nSecRule &TX:hits \"@eq 0\" \"id:3,phase:1,pass\"" (demoStore [])) == [1, 2, 3]
+-- ADR-0049: actions keep list order (initcol before the setvar that writes into it), and a
+-- setvar runs once per match, here once per matching argument
+#guard tri (run "SecRule ARGS_GET:a \"@streq 1\" \"id:1,phase:1,pass,nolog,initcol:ip=%{REMOTE_ADDR},setvar:ip.hits=+1\"\nSecRule IP:hits \"@eq 1\" \"id:2,phase:1,pass\"" (demoStore [("a", "1")])) == [1, 2]
+#guard tri (run "SecRule ARGS_GET \"@streq x\" \"id:1,phase:1,pass,setvar:tx.n=+1,setvar:tx.last=%{MATCHED_VAR}\"\nSecRule TX:n \"@eq 2\" \"id:2,phase:1,pass\"\nSecRule TX:last \"@streq x\" \"id:3,phase:1,pass\"" (demoStore [("a", "x"), ("b", "x")])) == [1, 2, 3]
 
 -- tag exceptions are exact (ADR-0029): a tag that merely contains the parameter is not selected
 #guard tri (run "SecRule ARGS_GET:a \"@streq 1\" \"id:1,phase:1,pass,tag:'app/foo'\"\nSecRule ARGS_GET:a \"@streq 1\" \"id:2,phase:1,pass,tag:'app/foobar'\"\nSecRuleRemoveByTag app/foo\nSecRule ARGS_GET:a \"@streq 1\" \"id:3,phase:1,pass,nolog,ctl:ruleRemoveByTag=app/bar\"\nSecRule ARGS_GET:a \"@streq 1\" \"id:4,phase:1,pass,tag:'app/bar'\"\nSecRule ARGS_GET:a \"@streq 1\" \"id:5,phase:1,pass,tag:'app/barbaz'\"" (demoStore [("a", "1")])) == [2, 3, 5]

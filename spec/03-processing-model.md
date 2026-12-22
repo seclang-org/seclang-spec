@@ -29,6 +29,18 @@ when an earlier phase interrupted the transaction. Phase 4 rules run whether or 
 response body is inspected; when it is not (`SecResponseBodyAccess` Off, or a type not
 listed by `SecResponseBodyMimeType`) `RESPONSE_BODY` is empty.
 
+Phase 3 describes the final response (status 101 or 200 to 599): `RESPONSE_STATUS` and
+`RESPONSE_HEADERS` hold its status and headers only, never those of an interim response.
+An interim response is any 1xx other than 101, 100 Continue included. While the rule
+engine is `On` for the transaction, a host or connector that can forward a backend's
+interim response MUST NOT forward its header fields uninspected: by default it MUST drop
+the interim response (a 100 Continue MAY instead go out as its status line alone). An
+operator MAY explicitly configure forwarding without inspection; that setting MUST NOT be
+the default, and its documentation MUST say that it re-opens this channel. Under
+`DetectionOnly` the host SHOULD, and under `Off` it MAY, forward interim responses as it
+would without the engine; a connector that cannot read the transaction's engine state
+treats it as `On`. See ADR-0051.
+
 **Divergence notes.** libmodsecurity v3 does not evaluate phase 4 at all when the response
 body is not inspected (`src/transaction.cc`, `processResponseBody` returns before
 `evaluate(ResponseBodyPhase)`); ModSecurity v2 (`apache2/apache2_io.c`, `output_filter`,

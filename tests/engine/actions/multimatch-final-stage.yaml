@@ -1,0 +1,27 @@
+meta:
+  name: multimatch-final-stage
+  description: a multiMatch rule triggers whenever the same rule without multiMatch does, because a transformation that changed the bytes always adds a stage (ADR-0049)
+spec: 08-actions.md#multimatch
+rules: |
+  SecRuleEngine On
+  SecRule ARGS_GET:a "@rx /etc/passwd" "id:7300,phase:1,pass,t:none,t:cmdLine,multiMatch"
+  SecRule ARGS_GET:a "@rx /etc/passwd" "id:7301,phase:1,pass,t:none,t:cmdLine"
+  SecRule ARGS_GET:b "@rx union select" "id:7302,phase:1,pass,t:none,t:compressWhitespace,multiMatch"
+  SecRule ARGS_GET:b "@rx union select" "id:7303,phase:1,pass,t:none,t:compressWhitespace"
+tests:
+  - test_title: cmdLine changes only the letter case
+    stages:
+      - stage:
+          input:
+            uri: /?a=/ETC/PASSWD
+          output:
+            triggered_rules: [7300, 7301]
+            no_interruption: true
+  - test_title: compressWhitespace turns a single tab into a space
+    stages:
+      - stage:
+          input:
+            uri: /?b=union%09select
+          output:
+            triggered_rules: [7302, 7303]
+            no_interruption: true

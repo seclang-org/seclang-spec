@@ -1,0 +1,48 @@
+meta:
+  name: multimatch-counting
+  description: setvar runs once per match; under multiMatch once per matching evaluation, on stage 0 and on each stage whose transformation changed the bytes (ADR-0049)
+spec: 08-actions.md#multimatch
+rules: |
+  SecRuleEngine On
+  SecRule ARGS_GET:a "@contains .." "id:7320,phase:1,pass,t:none,t:cmdLine,multiMatch,setvar:tx.a=+1"
+  SecRule TX:a "@eq 1" "id:7321,phase:1,pass"
+  SecRule TX:a "@eq 2" "id:7322,phase:1,pass"
+  SecRule ARGS_GET "@streq x" "id:7325,phase:1,pass,t:none,setvar:tx.c=+1"
+  SecRule TX:c "@eq 2" "id:7326,phase:1,pass"
+tests:
+  - test_title: cmdLine leaves the value unchanged, one evaluation matches
+    stages:
+      - stage:
+          input:
+            uri: /?a=../etc/passwd
+          output:
+            triggered_rules: [7320, 7321]
+            non_triggered_rules: [7322]
+            no_interruption: true
+  - test_title: cmdLine changes only the letter case, two evaluations match
+    stages:
+      - stage:
+          input:
+            uri: /?a=../ETC/passwd
+          output:
+            triggered_rules: [7320, 7322]
+            non_triggered_rules: [7321]
+            no_interruption: true
+  - test_title: cmdLine removes a backslash and a quote, two evaluations match
+    stages:
+      - stage:
+          input:
+            uri: /?a=..%5C%22/etc
+          output:
+            triggered_rules: [7320, 7322]
+            non_triggered_rules: [7321]
+            no_interruption: true
+  - test_title: without multiMatch, a rule matching two arguments runs setvar twice
+    spec: 08-actions.md#setvar
+    stages:
+      - stage:
+          input:
+            uri: /?x1=x&x2=x
+          output:
+            triggered_rules: [7325, 7326]
+            no_interruption: true

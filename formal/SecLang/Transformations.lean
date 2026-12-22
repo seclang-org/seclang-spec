@@ -86,9 +86,11 @@ def cssByte (b : ByteArray) (p j : Nat) : UInt8 :=
     if fullWidth && d (j - 3) == 15 && d (j - 4) == 15 && 0 < low && low < 0x5F then low + 0x20
     else low
 
-/-- `cssDecode`: CSS 2.x escapes. -/
+/-- `cssDecode`: CSS 2.x escapes. A newline is LF, CR, CRLF or FF (ADR-0050). -/
 def cssDecode (b : ByteArray) : ByteArray := go 0 .empty
 where
+  /-- 1 when the byte at `p` is the LF of a CRLF whose CR was just read. -/
+  crlf (p : Nat) : Nat := if byteAt b p == some '\n'.toUInt8 then 1 else 0
   go (i : Nat) (out : ByteArray) : ByteArray :=
     if h : i < b.size then
       let c := b[i]
@@ -98,11 +100,15 @@ where
         | some n =>
           let j := takeWhile b isHex (i + 1) 6
           if j == 0 then
-            if n == '\n'.toUInt8 then go (i + 2) out     -- escaped newline: dropped
+            if n == '\n'.toUInt8 || n == 0x0C then go (i + 2) out   -- escaped LF or FF: dropped
+            else if n == '\r'.toUInt8 then go (i + 2 + crlf (i + 2)) out  -- escaped CR or CRLF
             else go (i + 2) (out.push n)                 -- escaped byte: itself
           else
-            let ws := if (byteAt b (i + 1 + j)).any isSpace then 1 else 0
-            go (i + 1 + j + ws) (out.push (cssByte b (i + 1) j))
+            let k := i + 1 + j
+            let ws := match byteAt b k with                -- one whitespace; CRLF counts as one
+              | some x => if x == '\r'.toUInt8 then 1 + crlf (k + 1) else if isSpace x then 1 else 0
+              | none => 0
+            go (k + ws) (out.push (cssByte b (i + 1) j))
     else out
   termination_by b.size - i
 
@@ -113,6 +119,9 @@ where
 #guard (cssDecode ⟨"\\\n\\\u0000  s\\".toUTF8.data⟩).data == #[0x00, 0x20, 0x20, 0x73]
 #guard (cssDecode ⟨"\\  x".toUTF8.data⟩).data == #[0x20, 0x20, 0x78]
 #guard (cssDecode ⟨"\\0ff21\\00ff21\\1ff21".toUTF8.data⟩).data == #[0x41, 0x41, 0x21]
+#guard (cssDecode ⟨"u\\72\r\nl(u\\72\rl(".toUTF8.data⟩).data == "url(url(".toUTF8.data
+#guard (cssDecode ⟨"ur\\\r\nl(ur\\\rl(ur\\\x0cl(".toUTF8.data⟩).data == "url(url(url(".toUTF8.data
+#guard (cssDecode ⟨"u\\72\n\nl(".toUTF8.data⟩).data == "ur\nl(".toUTF8.data
 
 /-- Value of a standard Base64 alphabet byte (RFC 4648 §4). -/
 def b64Val (b : UInt8) : Option UInt8 :=

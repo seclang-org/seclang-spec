@@ -1,0 +1,18 @@
+meta:
+  name: multimatch-hexdecode
+  description: under multiMatch a stage equal to an earlier, non-adjacent one is evaluated again, and setvar runs once per matching evaluation (Extended, ADR-0049)
+spec: 08-actions.md#multimatch
+requires: [07-transformations.md#hexdecode]
+rules: |
+  SecRuleEngine On
+  SecRule ARGS_GET:b "@rx ." "id:7312,phase:1,pass,t:none,t:hexEncode,t:hexDecode,multiMatch,setvar:tx.b=+1"
+  SecRule TX:b "@eq 3" "id:7313,phase:1,pass"
+tests:
+  - test_title: abc, 616263, abc are three evaluations
+    stages:
+      - stage:
+          input:
+            uri: /?b=abc
+          output:
+            triggered_rules: [7312, 7313]
+            no_interruption: true
