@@ -12,7 +12,7 @@ check adr-rows     grep -qE 'href="?[^" >]*/adr/0023-reference-adapters/' "$P/ad
 check adr-no-stray test ! -e "$P/adr/_index"
 check spec-order   sh -c "grep -oE 'href=\"?[^\" >]*/spec/[0-9]{2}-[a-z-]+/' '$P/spec/index.html' | head -1 | grep -q 00-conventions"
 check adr-ref      grep -qE 'href="?[^" >]*/adr/0002-case-insensitive-names/' "$P/compat/known-gaps/index.html"
-check test-ref     grep -qE 'href="?https://github.com/fzipi/seclang-spec/blob/main/tests/engine/actions/setvar.yaml' "$P/compat/known-gaps/index.html"
+check test-ref     grep -qE 'href="?https://github.com/fzipi/seclang-spec/blob/main/tests/engine/processing/skipafter-rule-id.yaml' "$P/compat/known-gaps/index.html"
 check dir-ref      sh -c "grep -rhoE 'href=\"?https://github.com/fzipi/seclang-spec/(blob|tree)/main/[^\" >]*' '$P/spec' '$P/adr' '$P/compat' | grep -q 'tree/main/adapters/coraza' && ! grep -rhoE 'href=\"?https://github.com/fzipi/seclang-spec/blob/main/[^\" >]*' '$P/spec' '$P/adr' '$P/compat' | grep -vE '\\.[A-Za-z0-9_.-]+$' | grep -q ."
 check template     test ! -e "$P/adr/0000-template"
 check coraza-adr   sh -c "grep -q 'corazawaf/coraza/tree/main/docs/adr' '$P/adr/0008-collection-key-case/index.html' && ! grep -oE '<p>.*</p>' '$P/adr/0008-collection-key-case/index.html' | grep -q '/adr/0015-mandatory-rule-id/'"
