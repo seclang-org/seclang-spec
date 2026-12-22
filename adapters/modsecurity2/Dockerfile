@@ -32,7 +32,7 @@ RUN cd /src && ./autogen.sh && ./configure --without-lua \
     && make -j"$(nproc)" && make install && make -C tests msc_test \
     && cp tests/msc_test /usr/local/bin/msc_test
 
-COPY --from=ghcr.io/astral-sh/uv:0.12.15 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 
 ENV MODSECURITY2_HTTPD=/usr/sbin/apache2 \
     MODSECURITY2_MODULE=/usr/lib/apache2/modules/mod_security2.so \
