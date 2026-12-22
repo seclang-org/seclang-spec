@@ -7,7 +7,7 @@
 # Package list from v2's own .github/workflows/ci.yml (PCRE2 is the default). The base is
 # pinned by digest; apt still resolves bookworm's current packages at build time (Apache
 # 2.4.68 on 2026-11-09), and CI keeps the built image cached.
-FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS modsecurity2-clone
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS modsecurity2-clone
 
 ARG MODSECURITY2_REF=v2.9.15
 
@@ -19,7 +19,7 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends ca-certific
 FROM scratch AS modsecurity2-src
 COPY --from=modsecurity2-clone /src /
 
-FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 RUN apt-get update -qq && apt-get install -y --no-install-recommends \
       ca-certificates git build-essential autoconf automake libtool pkg-config \
