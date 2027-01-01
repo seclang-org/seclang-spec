@@ -1,19 +1,20 @@
 meta:
   name: xml-no-xxe
-  description: An XML body declaring an external entity still parses and its attribute stays readable; resolution itself is not portably observable
+  description: An XML body whose DOCTYPE names an external DTD still parses without an error and its attribute stays readable; entity resolution itself is not portably observable
 spec: 09-body-processors.md#xml
 rules: |
   SecRuleEngine On
   SecRequestBodyAccess On
   SecRule REQUEST_HEADERS:Content-Type "@rx (?i)xml" "id:8040,phase:1,pass,nolog,ctl:requestBodyProcessor=XML"
   SecRule XML://@* "@streq v" "id:8041,phase:2,pass"
+  SecRule REQBODY_ERROR "@eq 0" "id:8042,phase:2,pass"
 tests:
-  - test_title: document with an entity declaration parses
+  - test_title: document with an external DTD identifier parses
     stages:
       - stage:
           input:
             method: POST
             uri: /
             headers: {Content-Type: text/xml}
-            data: '<?xml version="1.0"?><!DOCTYPE a [<!ENTITY xxe SYSTEM "file:///etc/hostname">]><a k="v">x&xxe;y</a>'
-          output: {triggered_rules: [8040, 8041], no_interruption: true}
+            data: '<?xml version="1.0"?><!DOCTYPE a SYSTEM "file:///etc/hostname"><a k="v">xy</a>'
+          output: {triggered_rules: [8040, 8041, 8042], no_interruption: true}

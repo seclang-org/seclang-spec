@@ -91,9 +91,13 @@ rejects sets `REQBODY_ERROR` and `REQBODY_ERROR_MSG`.
 and libmodsecurity v3 (`src/request_body_processor/xml.cc`, `m_secXMLExternalEntity`) use
 libxml2 and reject malformed documents; Coraza (`internal/bodyprocessors/xml.go`) uses Go's
 `encoding/xml` in non-strict mode with HTML entities and never loads external entities, so
-it accepts some documents libxml2 rejects. The tests therefore use well-formed documents
-only; `xml-no-xxe.yaml` is a load check (the document declares an entity and still
-parses), because whether an entity was resolved is not observable portably.
+it accepts some documents libxml2 rejects. A `DOCTYPE` with an internal subset
+(`<!DOCTYPE a [...]>`), where a request body declares its entities, is rejected with
+`REQBODY_ERROR` by ModSecurity since v2.9.17 and v3.0.19 (GHSA-4mh4-w2xj-wwww) and by Coraza
+since v3.8.2; earlier versions accept it. The tests therefore use only well-formed
+documents without an internal subset. In `xml-no-xxe.yaml` the document names an external
+DTD and still parses; libxml2 would report a parse error if it loaded that file as a DTD,
+but whether an entity was resolved is not observable portably.
 
 **Tests.** `tests/engine/body/xml-no-xxe.yaml`, `tests/engine/variables/xml.yaml`
 
