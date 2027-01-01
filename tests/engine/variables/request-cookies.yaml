@@ -1,6 +1,6 @@
 meta:
   name: request-cookies
-  description: REQUEST_COOKIES and REQUEST_COOKIES_NAMES, including a repeated cookie name
+  description: REQUEST_COOKIES and REQUEST_COOKIES_NAMES, including a repeated cookie name and bytes that RFC 6265 does not allow (ADR-0046)
 spec: 05-variables.md#request_cookies
 rules: |
   SecRuleEngine On
@@ -8,6 +8,9 @@ rules: |
   SecRule &REQUEST_COOKIES:a "@eq 2" "id:6031,phase:1,pass"
   SecRule REQUEST_COOKIES_NAMES "@streq b" "id:6032,phase:1,pass"
   SecRule &REQUEST_COOKIES "@eq 3" "id:6033,phase:1,pass"
+  SecRule REQUEST_COOKIES:/^[^\x21-\x7e]*lang[^\x21-\x7e]*$/ "@streq x" "id:6034,phase:1,pass"
+  SecRule REQUEST_COOKIES_NAMES "@rx [^\x21-\x7e]" "id:6035,phase:1,pass"
+  SecRule REQUEST_COOKIES "@rx [^\x21-\x7e]" "id:6036,phase:1,pass"
 tests:
   - test_title: repeated cookie name keeps both values
     stages:
@@ -29,3 +32,53 @@ tests:
               Cookie: a=1; b=2; a=3
           output:
             triggered_rules: [6032]
+  - test_title: the space after a semicolon is not part of the name
+    stages:
+      - stage:
+          input:
+            uri: /
+            headers:
+              Cookie: sid=1; lang=x; b=2
+          output:
+            triggered_rules: [6034]
+            non_triggered_rules: [6035, 6036]
+  - test_title: a name followed by a space is found by a regular-expression selector
+    stages:
+      - stage:
+          input:
+            uri: /
+            headers:
+              Cookie: sid=1; lang =x; b=2
+          output:
+            triggered_rules: [6034]
+  - test_title: a space inside a name stays
+    spec: 05-variables.md#request_cookies_names
+    stages:
+      - stage:
+          input:
+            uri: /
+            headers:
+              Cookie: sid=1; la ng=x; b=2
+          output:
+            triggered_rules: [6035]
+            non_triggered_rules: [6034]
+  - test_title: a UTF-8 encoded no-break space at the end of a name stays
+    spec: 05-variables.md#request_cookies_names
+    stages:
+      - stage:
+          input:
+            uri: /
+            headers:
+              Cookie: "sid=1; lang\u00a0=x; b=2"
+          output:
+            triggered_rules: [6034, 6035]
+  - test_title: a UTF-8 encoded no-break space at the end of a value stays
+    stages:
+      - stage:
+          input:
+            uri: /
+            headers:
+              Cookie: "sid=1; lang=x\u00a0; b=2"
+          output:
+            triggered_rules: [6036]
+            non_triggered_rules: [6035]

@@ -345,11 +345,21 @@ whole filename when there is no `/`. It is therefore percent-decoded too (ADR-00
 **Status:** Core
 
 **Semantics.** Collection of the cookies in every `Cookie` request header, split on `;`,
-each member named by the cookie name and valued by the cookie value, both with
-surrounding whitespace removed and **not** URL-decoded. A repeated name yields repeated
-members.
+each member named by the cookie name and valued by the cookie value, both as received and
+**not** URL-decoded (ADR-0046; this entry describes version 0 cookies, the default of
+`SecCookieFormat`). Whitespace at the start of a name and at the end of the field value is
+not part of them and is removed. Any other whitespace SHOULD stay: in an engine that keeps
+it, `lang =x` is the cookie `lang `, which `REQUEST_COOKIES:lang` does not select. An engine
+MAY also remove ASCII control bytes and spaces at the ends of a name or value. It MUST NOT
+remove any other byte, nor whitespace inside a name or value. It MAY add members that hold
+another reading of the same pair, as long as the member described here is there too. A name
+with a byte outside visible ASCII is not an RFC 6265 token;
+`REQUEST_COOKIES_NAMES "@rx [^\x21-\x7e]"` flags it. A repeated name yields repeated members.
 
-**Divergence notes.** None known for format 0 cookies (`SecCookieFormat`).
+**Divergence notes.** Coraza removes ASCII control bytes and spaces at both ends of a name
+and a value, and adds further members: the value with its leading space, the name and
+value with Unicode whitespace trimmed, and, for a pair without `=`, the text as the value
+of an empty name (`internal/cookies/cookies.go`; ADR-0046).
 
 **Tests.** `tests/engine/variables/request-cookies.yaml`
 

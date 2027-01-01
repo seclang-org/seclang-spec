@@ -66,6 +66,7 @@ promoted into the spec (Extension).
 | [0042](0042-unicode-normalize-nfkc.md) | `unicodeNormalizeNFKC` applies Unicode NFKC normalisation | Extension | proposed |
 | [0043](0043-evaldepth-chain-action.md) | `evalDepth` evaluates a chain once per match of its starter | Extension | proposed |
 | [0044](0044-json-collection.md) | `JSON` and `JSON_NAMES` hold a JSON body, selected with JSONPath | Extension | proposed |
+| [0046](0046-cookie-names-and-values-as-received.md) | Cookie names and values keep the bytes they were sent with | Divergence | proposed |
 | [0049](0049-changed-means-bytes-changed.md) | "Changed" means the bytes changed, and multiMatch tests every changed stage | Divergence | proposed |
 | [0050](0050-cssdecode-newlines.md) | In `cssDecode`, a newline is LF, CR, CRLF or FF | Divergence | proposed |
 | [0051](0051-interim-responses.md) | Phase 3 describes the final response; interim responses are not forwarded uninspected | Clarification | proposed |
