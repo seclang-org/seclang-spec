@@ -85,6 +85,10 @@ otherwise report them as obsolete.
   (ADR-0008); the default build conforms.
 - Coraza calls its error-log callback only for rules carrying `log` explicitly; ModSecurity
   logs by default (`08-actions.md#log`).
+- Coraza removes ASCII control bytes and spaces around a cookie name and value, where
+  ModSecurity keeps them except at the start of a name, and adds members with other
+  readings of a pair (`internal/cookies/cookies.go`). ADR-0046 accepts both, so no test
+  asserts on them (`05-variables.md#request_cookies`).
 - libmodsecurity v3 parses `ctl:forceRequestBodyVariable` without implementing it, but it
   fills `REQUEST_BODY` for every buffered body, so `tests/engine/body/no-processor.yaml`
   and `tests/engine/actions/ctl-options.yaml` pass anyway (ADR-0022).
